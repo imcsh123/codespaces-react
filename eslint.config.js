@@ -1,3 +1,4 @@
+import ts from "typescript-eslint";
 import js from "@eslint/js";
 import globals from "globals";
 import react from "@eslint-react/eslint-plugin";
@@ -10,7 +11,7 @@ export default [
     ignores: ["dist/**", "coverage/**"],
   },
   {
-    files: ["**/*.{js,jsx}"],
+    files: ["**/*.{js,jsx,ts,tsx}"],
     languageOptions: {
       ...reactRecommended.languageOptions,
       ecmaVersion: "latest",
@@ -37,4 +38,5 @@ export default [
       ...reactHooks.configs.recommended.rules,
     },
   },
+  ...ts.configs.recommended.map(config => ({ ...config, files: ["**/*.{ts,tsx}"] })),
 ];

@@ -1,13 +1,56 @@
-body {
-  margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
+@import '@fontsource-variable/noto-sans-kr';
+:root {
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, "Noto Sans KR Variable", sans-serif;
+  color: #172239;
+  background: #f6f8fc;
+  font-synthesis: none;
   -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  --blue: #3166f5;
+  --border: #dfe5ef;
+  --muted: #6f7c91;
+  --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
 }
-
-code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
-    monospace;
+* { box-sizing: border-box; }
+body, h1, h2, h3, p, dl, dd, pre { margin: 0; }
+body { min-width: 320px; letter-spacing: -.025em; }
+h1, h2, h3 { line-height: 1.4; letter-spacing: -.04em; }
+h1 { display: flex; align-items: center; gap: 11px; font-size: 22px; font-weight: 750; }
+h2 { font-size: 22px; }
+h3 { font-size: 17px; font-weight: 680; }
+svg { width: 17px; height: 17px; stroke-width: 1.9; flex: none; }
+button, input { font: inherit; letter-spacing: inherit; color: inherit; }
+button {
+  border: none;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  padding: 0 12px;
+  min-height: 34px;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 550;
+  cursor: pointer;
+  color: #4a586f;
+  white-space: nowrap;
+  transition: background .15s, color .15s, box-shadow .15s;
+}
+button:hover { background: #f0f4fa; color: #142240; }
+button:disabled { opacity: .42; cursor: default; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+.primary { color: white; background: var(--blue); box-shadow: 0 2px 4px #2859ce22; padding: 0 15px; }
+.primary:hover { color: #fff; background: #2154df; }
+.secondary { border: 1px solid var(--border); background: white; box-shadow: 0 1px 2px #13213c06; }
+.icon-button { padding: 0; width: 34px; }
+kbd {
+  display: inline-block;
+  font: 12px/20px var(--mono);
+  color: #495871;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  background: #f7f9fc;
+  border-radius: 5px;
+  box-shadow: 0 1px 0 #dfe4ec;
+  letter-spacing: 0;
 }

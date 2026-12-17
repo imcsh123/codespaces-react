@@ -1,74 +1,50 @@
-# GitHub Codespaces ♥️ React
+# PoorTextEditor Playground
 
-Welcome to your shiny new Codespace running React! We've got everything fired up and running for you to explore React.
+React, TypeScript, Zustand로 만든 메시지 편집기 테스트 환경입니다. Node.js 22.15에서 검증했습니다.
 
-You've got a blank canvas to work on from a git perspective as well. There's a single initial commit with the what you're seeing right now - where you go from here is up to you!
+```sh
+npm ci
+npm start
+```
 
-Everything you do here is contained within this one codespace. There is no repository on GitHub yet. If and when you’re ready you can click "Publish Branch" and we’ll create your repository and push up your project. If you were just exploring then and have no further need for this code then you can simply delete your codespace and it's gone forever.
+[로컬 테스트 화면](http://localhost:3000)에서 예시 메시지 3개가 읽기 모드로 열립니다. 새로고침하거나 상단 **초기화**를 실행하면 변경 사항과 초안이 사라집니다.
 
-This project was bootstrapped for you with [Vite](https://vitejs.dev/).
+## 직접 확인하기
 
-## Available Scripts
+1. 주간 회의록과 개발 작업 메모에서 각각 **수정**을 누릅니다. 두 본문에 서로 다른 내용을 입력합니다. **스토어 미리보기**에는 선택한 항목에 마지막으로 적용한 `CodeMessage`가 표시됩니다.
+2. 첫 항목에서 **적용**을 누르고 두 번째 항목에서 실행 취소와 다시 실행을 해 봅니다. 두 번째 항목을 취소하면 첫 항목의 적용 결과만 남습니다.
+3. **메시지 추가**로 빈 항목을 만들고 수정합니다. `#디자인`, `@지민`, `14:00` 뒤에 Space 또는 Enter를 입력해 색상이 바뀌는지 확인합니다. Tab은 탭 문자를 삽입합니다. Esc로 편집 도구에 이동할 수 있습니다.
+4. 공백을 두 번 넣거나 탭과 빈 문단을 추가한 뒤 적용합니다. 단어 사이 공백은 하나로 줄고 빈 문단은 JSON의 `[]`로 남습니다. 모바일에서는 항목의 **데이터 보기**로 미리보기에 이동합니다.
 
-In the project directory, you can run:
+### 실제 한글 입력기 확인
 
-### `npm start`
+운영체제별 한글 입력기와 모바일 키보드에서는 다음 동작을 직접 확인할 수 있습니다.
 
-We've already run this for you in the `Codespaces: server` terminal window below. If you need to stop the server for any reason you can just run `npm start` again to bring it back online.
+- 빈 본문에 두벌식으로 ‘보고서’를 입력하고 마지막 음절 조합 중 Enter를 누릅니다. 확정에만 쓰인 Enter는 줄을 추가하지 않고, 실제 줄바꿈은 한 번만 반영되어야 합니다. 마지막 음절도 한 번만 남아야 합니다.
+- ‘보고’와 ‘서’ 사이에서 Enter를 누르고 다음 문단 처음에서 Backspace를 누릅니다. ‘보고서’가 복원되고 커서는 ‘서’ 앞에 있어야 합니다.
+- 마지막 음절을 조합하는 중 **적용**을 누르고, 미리보기와 다시 연 본문에서 마지막 음절이 보존되는지 확인합니다.
+- 조합을 한 번 확정한 뒤 Ctrl/⌘+Z로 조합 전 상태를 복원합니다. Ctrl/⌘+Shift+Z 또는 Ctrl+Y로 다시 실행합니다.
 
-Runs the app in the development mode.\
-Open [http://localhost:3000/](http://localhost:3000/) in the built-in Simple Browser (`Cmd/Ctrl + Shift + P > Simple Browser: Show`) to view your running application.
+## 구현 위치
 
-The page will reload automatically when you make changes.\
-You may also see any lint errors in the console.
+- `src/fixtures.ts`에서 가상 조회 결과를 생성합니다. `src/App.tsx`가 처음 한 번 `src/MinformStore.ts`의 Zustand 스토어에 넣습니다. 메시지 ID를 항목 키로 사용합니다.
+- `src/MiCtxList.tsx`가 항목별 편집 여부와 시작 메시지를 보관합니다. 같은 키의 메시지 참조가 바뀌면 적용을 거절하고 초안을 유지합니다. `src/Inspector.tsx`가 적용된 메시지를 표시합니다.
+- `src/poor-text-editor`는 호스트와 독립된 패키지입니다. 컴포넌트는 `initialData`, `onApply`, `onCancel`을 받습니다. 세션마다 별도 Zustand 스토어가 문단, UTF-16 선택 범위, 미확정 단어 범위와 이력을 관리합니다. 브라우저 입력과 IME는 textarea에서 처리합니다.
+- `core/formatting.ts`에서 테스트용 자동 서식을 교체할 수 있습니다. 서식은 원문에서 계산하며 적용 시 본문에는 `string[][]`만 저장합니다.
 
-### `npm test`
+## 검사
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+```sh
+npm run typecheck
+npm run lint
+npm test -- --run
+npm run build
+```
 
-### `npm run build`
+Vitest로 편집 엔진, 한글 조합 이벤트, 독립 세션, 충돌 거절과 데이터 변환을 검사합니다.
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+## DB 연동 시 확인할 사항
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+현재 저장 범위는 메모리입니다. `fixtures.ts`의 변환 예시는 버전 1의 단어 배열을 ID와 순서를 유지한 단일 문단으로 옮기고, 버전 2의 중첩 배열은 그대로 읽습니다. 기존 데이터에 없는 줄바꿈은 복원할 수 없습니다.
 
-### `npm run lint`
-
-Checks JavaScript and JSX files with ESLint.
-
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
-
-## Learn More
-
-You can learn more in the [Vite documentation](https://vitejs.dev/guide/).
-
-To learn Vitest, a Vite-native testing framework, go to [Vitest documentation](https://vitest.dev/guide/)
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://sambitsahoo.com/blog/vite-code-splitting-that-works.html](https://sambitsahoo.com/blog/vite-code-splitting-that-works.html)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://github.com/btd/rollup-plugin-visualizer#rollup-plugin-visualizer](https://github.com/btd/rollup-plugin-visualizer#rollup-plugin-visualizer)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://dev.to/hamdankhan364/simplifying-progressive-web-app-pwa-development-with-vite-a-beginners-guide-38cf](https://dev.to/hamdankhan364/simplifying-progressive-web-app-pwa-development-with-vite-a-beginners-guide-38cf)
-
-### Advanced Configuration
-
-This section has moved here: [https://vitejs.dev/guide/build.html#advanced-base-options](https://vitejs.dev/guide/build.html#advanced-base-options)
-
-### Deployment
-
-This section has moved here: [https://vitejs.dev/guide/build.html](https://vitejs.dev/guide/build.html)
-
-### Troubleshooting
-
-This section has moved here: [https://vitejs.dev/guide/troubleshooting.html](https://vitejs.dev/guide/troubleshooting.html)
+실제 연동 시 API나 스키마에 버전을 명시하고 길이가 다른 문단과 빈 문단이 JSON 필드 또는 순서가 있는 문단 테이블을 거쳐 그대로 돌아오는지 검증해야 합니다. 서버 버전으로 동시 변경을 감지하고 DB 쓰기 시점과 실패 시 재시도 방식을 정해야 합니다.

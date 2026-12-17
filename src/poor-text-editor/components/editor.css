@@ -1,0 +1,63 @@
+.message-view, .editing-area {
+  font-size: 16px;
+  line-height: 1.88;
+  letter-spacing: -.025em;
+  color: #313c52;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+  white-space: pre-wrap;
+  tab-size: 4;
+}
+.mark {
+  color: var(--ink);
+  background: var(--tint);
+  border-radius: 4px;
+  box-shadow: 0 0 0 2px var(--tint);
+}
+.tag { --ink: #2663da; --tint: #e9f1ff; }
+.mention { --ink: #7840c6; --tint: #f3ebff; }
+.time { --ink: #a9560d; --tint: #fff1d9; }
+.editing-area {
+  position: relative;
+  border-radius: 9px;
+  border: 1px solid #c9d2e1;
+  background: #fff;
+}
+.editing-area:focus-within {
+  border-color: #5987ff;
+  box-shadow: 0 0 0 3px #edf3ff;
+}
+.mirror, .editing-area textarea {
+  padding: 12px 15px;
+  min-height: 120px;
+}
+.editing-area textarea {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  resize: none;
+  overflow: hidden;
+  outline: none;
+  border: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  tab-size: inherit;
+  white-space: inherit;
+  overflow-wrap: inherit;
+  word-break: inherit;
+  background: transparent;
+  color: transparent;
+  caret-color: #172341;
+  margin: 0;
+}
+.editing-area textarea::selection { background: #5281fa42; }
+.composing .mirror { visibility: hidden; }
+.composing textarea { color: inherit; }
+.editor-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+}
+.editor-actions .cancel { margin-left: auto; }
