@@ -205,6 +205,10 @@ dialog input { border: 1px solid #cad4e3; border-radius: 7px; width: 100%; paddi
   nav svg, .message-id { display: none; }
 }
 .word-wrapper .mark svg { width: 14px; height: 14px; }
+.word-wrapper > .mark.special,
+.word-wrapper > .mark.numeric {
+  min-height: 50px;
+}
 .word-wrapper .remove-word {
   padding: 0;
   min-height: 18px;

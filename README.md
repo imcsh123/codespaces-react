@@ -2,6 +2,8 @@
 
 React, TypeScript, Zustand로 만든 메시지 편집기 테스트 환경입니다. Node.js 22.15에서 검증했습니다.
 
+**[PoorTextEditor 개발 가이드](docs/PoorTextEditor-Development.md)**에서 전체 아키텍처와 입력 처리 흐름을 다이어그램으로 볼 수 있습니다. [커스텀 단어 확장](docs/PoorTextEditor-Development.md#커스텀-단어-확장)과 [테스트 및 디버깅](docs/PoorTextEditor-Development.md#테스트와-디버깅)도 다룹니다.
+
 ```sh
 npm ci
 npm start
