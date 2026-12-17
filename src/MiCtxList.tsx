@@ -1,3 +1,4 @@
+import { messageWords } from './MessageWords'
 import { useState } from 'react'
 import { CodeXml, FileText, Megaphone, Pencil, SquareTerminal } from 'lucide-react'
 import { useMinformStore, type MiKey, type CodeMessage } from './MinformStore'
@@ -43,12 +44,12 @@ function MiCtxItem({ id, selected, onSelect }: ListProps & { id: MiKey }) {
         </button>}
     </div>
     {draft ? <>
-      <PoorTextEditor initialData={draft.data} onApply={handleApply}
+      <PoorTextEditor wordComponents={messageWords} initialData={draft.data} onApply={handleApply}
         onCancel={() => { setDraft(null); setConflict(false) }} />
       {conflict && <p role="alert">저장된 메시지가 변경되어 적용할 수 없습니다. 초안을 복사한 뒤 취소하고 다시 열어 주세요.</p>}
     </> : <>
       {empty ? <div className="empty">빈 메시지입니다. 수정을 눌러 내용을 입력하세요.</div> :
-        <MessageView data={message.data} />}
+        <MessageView data={message.data} wordComponents={messageWords} />}
       <div className="message-meta">
         {message.data.length}문단 <span className="dot" />
         {message.data.reduce((sum, row) => sum + row.length, 0)}단어

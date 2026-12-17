@@ -1,8 +1,8 @@
-export type Mark = 'tag' | 'mention' | 'time'
-export type Formatter = (word: string) => Mark | undefined
+export type Mark = 'normal' | 'special' | 'numeric'
+export type Formatter = (word: string) => Mark
 
-export const demoFormat: Formatter = word => {
-  if (/^#[\p{L}\p{N}_-]+$/u.test(word)) return 'tag'
-  if (/^@[\p{L}\p{N}_-]+$/u.test(word)) return 'mention'
-  if (/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(word)) return 'time'
+export const formatWord: Formatter = word => {
+  if (word.startsWith('*') || word.startsWith('#')) return 'special'
+  if (/\p{Nd}/u.test(word)) return 'numeric'
+  return 'normal'
 }

@@ -1,2 +1,5 @@
 export { PoorTextEditor, type PoorTextEditorProps } from './components/PoorTextEditor'
 export { MessageView } from './components/FormattedText'
+export type { WordComponents, WordComponentProps } from './components/WordRenderer'
+export type { WordNode, SeparatorNode } from './core/types'
+export type { Mark as WordType } from './core/formatting'

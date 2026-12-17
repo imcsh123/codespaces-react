@@ -1,138 +1,190 @@
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, type ClipboardEvent, type CompositionEvent, type KeyboardEvent } from 'react'
+import { useStore } from 'zustand'
 import { useSession } from '../store/EditorProvider'
-import { commit, select, travel } from '../core/history'
-import { inputChange, replaceRange } from '../core/editorReducer'
-import { indexOfPoint, selectionAt } from '../core/selection'
-import { serialize } from '../core/codec'
-import type { Snapshot } from '../core/types'
+import { activate, bounds, confirmWord, deletion, navigate } from '../core/commands'
+import type { CaretSide } from '../core/types'
+import { replaceRange, type Change } from '../core/editorReducer'
+import { commit, select } from '../core/history'
+import { selectionAt } from '../core/selection'
+import { ranges } from '../core/wordNode'
+import { observeComposition } from './composition'
+import { readSelection, restoreSelection } from './domSelection'
 
-function readSelection(field: HTMLTextAreaElement, { paragraphs }: Snapshot) {
-  const { selectionStart: start, selectionEnd: end, selectionDirection } = field
-  return selectionDirection === 'backward'
-    ? selectionAt(paragraphs, end, start)
-    : selectionAt(paragraphs, start, end)
-}
+export function useEditorInput() {
+  const { history, nextId, ime, move, rootRef: ref, toolbarRef } = useSession()
+  const snapshot = useStore(history, state => state.present)
+  const nativeSelectionRef = useRef(false)
+  const rollbackRef = useRef<(() => void) | null>(null)
+  const confirmAfterImeRef = useRef<CaretSide | null>(null)
 
-function restoreSelection(field: HTMLTextAreaElement, { paragraphs, selection }: Snapshot) {
-  const a = indexOfPoint(paragraphs, selection.anchor)
-  const b = indexOfPoint(paragraphs, selection.focus)
-  field.setSelectionRange(Math.min(a, b), Math.max(a, b), a > b ? 'backward' : 'forward')
-}
-
-export function useEditorInput(onApply: (data: string[][]) => void, focusToolbar: () => void) {
-  const { history, initialText, nextId } = useSession()
-  const ref = useRef<HTMLTextAreaElement>(null)
-  const previousRef = useRef(initialText)
-  const composingRef = useRef(false)
-  const applyAfterCompositionRef = useRef(false)
-  const [composition, setComposition] = useState<string | null>(null)
-
-  function rememberSelection() {
-    const field = ref.current!
-    if (composingRef.current || field.value !== previousRef.current) return
-    history.setState(state => select(state, readSelection(field, state.present)))
-  }
-
-  function sync(inputType: string) {
-    const field = ref.current!
-    if (composingRef.current) {
-      setComposition(field.value)
-      return
+  function remember() {
+    const root = ref.current!
+    if (rollbackRef.current || root.ownerDocument.activeElement !== root) return
+    const state = history.getState()
+    const range = readSelection(root, state.present.paragraphs)
+    if (!range) return
+    const next = select(state, range)
+    if (next !== state) {
+      nativeSelectionRef.current = true
+      history.setState(next)
     }
-    const value = field.value
-    if (value === previousRef.current) return
-    const state = history.getState()
-    const { paragraphs, selection } = state.present
-    const a = indexOfPoint(paragraphs, selection.anchor)
-    const b = indexOfPoint(paragraphs, selection.focus)
-    const change = inputChange(previousRef.current, value, Math.min(a, b), Math.max(a, b), field.selectionStart)
-    const next = replaceRange(paragraphs, change, nextId)
-    const typing = inputType === 'insertText' && a === b && change.from === change.to &&
-      !/[ \t\n]/.test(change.text)
-    previousRef.current = value
-    history.setState(commit(state, { ...next, selection: readSelection(field, next) }, typing))
   }
 
-  function move(direction: 'undo' | 'redo') {
-    if (composingRef.current) return
-    const field = ref.current!
-    rememberSelection()
+  function edit(change: Change, typing = false) {
+    if (!change.text && change.from === change.to) return
     const state = history.getState()
-    const next = travel(state, direction)
-    if (next === state) return
-    history.setState(next)
-    previousRef.current = next.present.paragraphs.map(row => row.text).join('\n')
-    field.value = previousRef.current
-    field.focus({ preventScroll: true })
-    restoreSelection(field, next.present)
-  }
-
-  // The native textarea owns its value and IME. Observe a single input event
-  // per change, intercepting only history and commands that need custom behavior.
-  useEffect(() => {
-    const field = ref.current!
-    function beforeInput(event: InputEvent) {
-      if (composingRef.current || event.isComposing) return
-      if (event.inputType === 'historyUndo' || event.inputType === 'historyRedo') {
-        event.preventDefault()
-        move(event.inputType === 'historyUndo' ? 'undo' : 'redo')
-      } else {
-        rememberSelection()
+    const next = replaceRange(state.present.paragraphs, change, nextId)
+    // Joining two words can leave the caret inside a non-editable widget.
+    // Keep that word open so the next character lands at the join.
+    if (!change.text) {
+      const { paragraphId, offset } = next.selection.focus
+      const row = next.paragraphs.find(row => row.id === paragraphId)!
+      const part = ranges(row).find(range => range.from < offset && offset < range.to)
+      if (part?.node.kind === 'word' && part.node.status === 'confirmed') {
+        next.paragraphs = activate(next.paragraphs, part.node.id)
       }
     }
-    field.addEventListener('beforeinput', beforeInput)
-    return () => field.removeEventListener('beforeinput', beforeInput)
-  })
+    nativeSelectionRef.current = false
+    history.setState(commit(state, next, typing && change.from === change.to))
+  }
+
+  function insert(text: string) {
+    edit({ ...bounds(history.getState().present), text }, !/[ \t\n]/.test(text))
+  }
+
+  function confirm(side: CaretSide) {
+    const state = history.getState()
+    const next = confirmWord(state.present, side)
+    if (next === state.present) return
+    nativeSelectionRef.current = false
+    history.setState(commit(state, next))
+  }
+
+  useLayoutEffect(() => {
+    ref.current!.focus()
+  }, [ref])
+
+  useLayoutEffect(() => {
+    const root = ref.current!
+    if (!nativeSelectionRef.current && root.ownerDocument.activeElement === root && !rollbackRef.current) {
+      restoreSelection(root, snapshot)
+    }
+    nativeSelectionRef.current = false
+  }, [snapshot, ref])
 
   useEffect(() => {
-    const field = ref.current!
-    field.focus()
-    restoreSelection(field, history.getState().present)
-  }, [history])
+    const root = ref.current!
+    function beforeInput(event: InputEvent) {
+      if (event.isComposing || rollbackRef.current || event.target !== root) return
+      event.preventDefault()
+      remember()
+      if (event.inputType === 'historyUndo' || event.inputType === 'historyRedo') {
+        nativeSelectionRef.current = false
+        move(event.inputType === 'historyUndo' ? 'undo' : 'redo')
+      } else if (event.inputType === 'insertText' || event.inputType === 'insertReplacementText') {
+        if (event.data) insert(event.data)
+      } else if (event.inputType === 'insertParagraph' || event.inputType === 'insertLineBreak') {
+        insert('\n')
+      } else if (event.inputType.startsWith('delete')) {
+        edit(deletion(history.getState().present, event.inputType.endsWith('Forward') ? 1 : -1))
+      }
+    }
+    root.ownerDocument.addEventListener('selectionchange', remember)
+    root.addEventListener('beforeinput', beforeInput)
+    return () => {
+      root.ownerDocument.removeEventListener('selectionchange', remember)
+      root.removeEventListener('beforeinput', beforeInput)
+    }
+  })
 
-  function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
-    if (composingRef.current || event.nativeEvent.isComposing || event.keyCode === 229) return
-    const key = event.key.toLowerCase()
-    if (key === 'escape') {
-      event.preventDefault()
-      focusToolbar()
-    } else if ((event.ctrlKey || event.metaKey) && !event.altKey && (key === 'z' || key === 'y')) {
-      event.preventDefault()
-      move(key === 'y' || event.shiftKey ? 'redo' : 'undo')
-    } else if (key === 'tab' && !event.shiftKey && !event.ctrlKey && !event.metaKey) {
-      event.preventDefault()
-      rememberSelection()
-      const field = event.currentTarget
-      field.setRangeText('\t', field.selectionStart, field.selectionEnd, 'end')
-      sync('tab')
+  useEffect(() => () => { rollbackRef.current?.() }, [])
+
+  function onCompositionStart(event: CompositionEvent<HTMLDivElement>) {
+    if (event.target !== ref.current || rollbackRef.current) return
+    remember()
+    rollbackRef.current = observeComposition(ref.current!)
+    ime.setState({ active: true })
+  }
+
+  function onCompositionEnd(event: CompositionEvent<HTMLDivElement>) {
+    if (!rollbackRef.current) return
+    rollbackRef.current()
+    rollbackRef.current = null
+    const state = history.getState()
+    const side = confirmAfterImeRef.current
+    confirmAfterImeRef.current = null
+    if (event.data) {
+      edit({ ...bounds(state.present), text: event.data })
+      if (side) confirm(side)
+    } else restoreSelection(ref.current!, state.present)
+    const { afterCommit } = ime.getState()
+    ime.setState({ active: false, afterCommit: undefined })
+    afterCommit?.()
+  }
+
+  function onClipboard(event: ClipboardEvent<HTMLDivElement>) {
+    // Chromium can dispatch copy on the element containing the selection start.
+    if (rollbackRef.current || (event.target as Element).closest('input,textarea')) return
+    event.preventDefault()
+    remember()
+    const snapshot = history.getState().present
+    const { from, to } = bounds(snapshot)
+    if (event.type === 'paste') {
+      const text = event.clipboardData.getData('text/plain')
+      if (text) edit({ from, to, text })
+    } else if (from !== to) {
+      const source = snapshot.paragraphs.map(row => row.text).join('\n')
+      event.clipboardData.setData('text/plain', source.slice(from, to))
+      if (event.type === 'cut') edit({ from, to, text: '' })
     }
   }
 
-  function apply() {
-    if (composingRef.current) {
-      applyAfterCompositionRef.current = true
+  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.target !== ref.current) return
+    const { key, shiftKey } = event
+    const shortcut = (event.ctrlKey || event.metaKey) && !event.altKey
+    if (shortcut && key === 'Enter') {
+      event.preventDefault()
+      const side = shiftKey ? 'after' : 'before'
+      if (rollbackRef.current) confirmAfterImeRef.current = side
+      else {
+        remember()
+        confirm(side)
+      }
       return
     }
-    onApply(serialize(history.getState().present.paragraphs))
+    if (rollbackRef.current || event.nativeEvent.isComposing || event.keyCode === 229) return
+    remember()
+    const state = history.getState()
+    const letter = key.toLowerCase()
+    if (key === 'Escape') {
+      event.preventDefault()
+      toolbarRef.current?.querySelector<HTMLButtonElement>('button:enabled')?.focus()
+    } else if (shortcut && (letter === 'z' || letter === 'y')) {
+      event.preventDefault()
+      nativeSelectionRef.current = false
+      move(shiftKey || letter === 'y' ? 'redo' : 'undo')
+    } else if (shortcut && letter === 'a') {
+      event.preventDefault()
+      nativeSelectionRef.current = false
+      history.setState(select(state, selectionAt(state.present.paragraphs, 0, Infinity)))
+    } else if (!event.ctrlKey && !event.metaKey && !event.altKey &&
+      (key === 'Enter' || key === ' ' || (key === 'Tab' && !shiftKey))) {
+      event.preventDefault()
+      insert(key === 'Enter' ? '\n' : key === 'Tab' ? '\t' : ' ')
+    } else if (key === 'ArrowRight' || key === 'ArrowLeft') {
+      event.preventDefault()
+      nativeSelectionRef.current = false
+      history.setState(select(state, navigate(state.present, key === 'ArrowLeft' ? -1 : 1, shiftKey)))
+    } else if (key === 'Backspace' || key === 'Delete') {
+      event.preventDefault()
+      edit(deletion(state.present, key === 'Backspace' ? -1 : 1))
+    }
   }
 
   const bindings = {
-    ref, defaultValue: initialText, onKeyDown, onSelect: rememberSelection,
-    onInput: (event: FormEvent<HTMLTextAreaElement>) => sync((event.nativeEvent as InputEvent).inputType),
-    onCompositionStart() {
-      rememberSelection()
-      composingRef.current = true
-      setComposition(ref.current!.value)
-    },
-    onCompositionEnd() {
-      composingRef.current = false
-      setComposition(null)
-      sync('composition')
-      if (applyAfterCompositionRef.current) {
-        applyAfterCompositionRef.current = false
-        apply()
-      }
-    },
+    onKeyDown, onCompositionStart, onCompositionEnd,
+    onCopy: onClipboard, onCut: onClipboard, onPaste: onClipboard,
   }
-  return { bindings, composition, move, apply }
+  return { ref, snapshot, bindings, nativeSelectionRef }
 }

@@ -204,3 +204,12 @@ dialog input { border: 1px solid #cad4e3; border-radius: 7px; width: 100%; paddi
 @media (max-width: 380px) {
   nav svg, .message-id { display: none; }
 }
+.word-wrapper .mark svg { width: 14px; height: 14px; }
+.word-wrapper .remove-word {
+  padding: 0;
+  min-height: 18px;
+  width: 18px;
+  color: inherit;
+  border-radius: 4px;
+}
+.word-wrapper .remove-word:hover { background: #c9dfff; }

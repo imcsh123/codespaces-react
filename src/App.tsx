@@ -13,8 +13,13 @@ const shortcuts = [
   ['다시 실행', 'Ctrl / ⌘', 'Shift', 'Z'],
   ['다시 실행 (Windows)', 'Ctrl', 'Y'],
   ['새 문단', 'Enter'],
-  ['자동 서식 적용', 'Space / Enter'],
+  ['자동 서식 적용', 'Space / Enter / Tab'],
+  ['서식 확정 후 단어 앞으로', 'Ctrl / ⌘', 'Enter'],
+  ['서식 확정 후 단어 뒤로', 'Ctrl / ⌘', 'Shift', 'Enter'],
   ['탭 삽입', 'Tab'],
+  ['단어 선택', '클릭'],
+  ['단어 편집', '더블클릭'],
+  ['선택한 단어 삭제', 'Delete'],
   ['편집 도구로 이동', 'Esc'],
 ]
 

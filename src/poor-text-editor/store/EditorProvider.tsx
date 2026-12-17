@@ -1,17 +1,24 @@
-import { createContext, useContext, useState, type ReactNode } from 'react'
+import { createContext, createRef, useContext, useState, type ReactNode } from 'react'
 import { createStore } from 'zustand/vanilla'
 import { openDraft } from '../core/codec'
-import { initialHistory, type EditHistory } from '../core/history'
+import { initialHistory, travel, type EditHistory } from '../core/history'
 import { selectionAt } from '../core/selection'
 
 function createSession(data: string[][]) {
   let id = 0
   const nextId = () => String(++id)
   const paragraphs = openDraft(data, nextId)
-  const initialText = paragraphs.map(row => row.text).join('\n')
-  const selection = selectionAt(paragraphs, initialText.length)
+  const selection = selectionAt(paragraphs, Infinity)
   const history = createStore<EditHistory>(() => initialHistory({ paragraphs, selection }))
-  return { initialText, nextId, history }
+  const ime = createStore<{ active: boolean, afterCommit?: () => void }>(() => ({ active: false }))
+  const rootRef = createRef<HTMLDivElement>()
+  const toolbarRef = createRef<HTMLDivElement>()
+  function move(direction: 'undo' | 'redo') {
+    if (ime.getState().active) return
+    rootRef.current?.focus({ preventScroll: true })
+    history.setState(state => travel(state, direction))
+  }
+  return { nextId, history, ime, rootRef, toolbarRef, move }
 }
 
 const SessionContext = createContext<ReturnType<typeof createSession> | null>(null)

@@ -1,47 +1,44 @@
-import { useRef } from 'react'
 import { useStore } from 'zustand'
 import { Check, Redo2, Undo2 } from 'lucide-react'
 import { EditorProvider, useSession } from '../store/EditorProvider'
-import { FormattedParagraph } from './FormattedText'
-import { useEditorInput } from '../hooks/useEditorInput'
-import './editor.css'
+import { serialize } from '../core/codec'
+import { EditableRoot } from './EditableRoot'
+import type { WordComponents } from './WordRenderer'
 
 export interface PoorTextEditorProps {
   initialData: string[][]
   onApply: (data: string[][]) => void
   onCancel: () => void
+  wordComponents?: WordComponents
 }
 
-function Editor({ onApply, onCancel }: Omit<PoorTextEditorProps, 'initialData'>) {
-  const { history } = useSession()
-  const rows = useStore(history, state => state.present.paragraphs)
+function Toolbar({ onApply, onCancel }: Pick<PoorTextEditorProps, 'onApply' | 'onCancel'>) {
+  const { history, toolbarRef, ime, move } = useSession()
   const undo = useStore(history, state => state.past.length > 0)
   const redo = useStore(history, state => state.future.length > 0)
-  const toolbarRef = useRef<HTMLDivElement>(null)
-  const { bindings, composition, move, apply } = useEditorInput(onApply, () => {
-    toolbarRef.current?.querySelector<HTMLButtonElement>('button:enabled')?.focus()
-  })
+  const composing = useStore(ime, state => state.active)
 
-  return <div className="poor-editor">
-    <div className={`editing-area${composition !== null ? ' composing' : ''}`}>
-      <div aria-hidden="true" className="mirror">
-        {composition !== null ? composition + '\u200b' :
-          rows.map(row => <FormattedParagraph key={row.id} row={row} />)}
-      </div>
-      <textarea {...bindings} aria-label="메시지 본문" aria-description="Esc 키로 편집 도구로 이동합니다."
-        placeholder="메시지를 입력하세요" spellCheck={false} />
-    </div>
-    <div className="editor-actions" ref={toolbarRef}>
-      <button type="button" className="icon-button" title="실행 취소 (Ctrl/⌘ Z)" aria-label="실행 취소"
-        disabled={!undo || composition !== null} onClick={() => move('undo')}><Undo2 /></button>
-      <button type="button" className="icon-button" title="다시 실행 (Ctrl/⌘ Shift Z)" aria-label="다시 실행"
-        disabled={!redo || composition !== null} onClick={() => move('redo')}><Redo2 /></button>
-      <button type="button" className="secondary cancel" onClick={onCancel}>취소</button>
-      <button type="button" className="primary" onClick={apply}><Check />적용</button>
-    </div>
+  function apply() {
+    const submit = () => onApply(serialize(history.getState().present.paragraphs))
+    if (ime.getState().active) ime.setState({ afterCommit: submit })
+    else submit()
+  }
+
+  return <div className="editor-actions" ref={toolbarRef}>
+    <button type="button" className="icon-button" title="실행 취소 (Ctrl/⌘ Z)" aria-label="실행 취소"
+      disabled={!undo || composing} onClick={() => move('undo')}><Undo2 /></button>
+    <button type="button" className="icon-button" title="다시 실행 (Ctrl/⌘ Shift Z)" aria-label="다시 실행"
+      disabled={!redo || composing} onClick={() => move('redo')}><Redo2 /></button>
+    <button type="button" className="secondary cancel" onClick={onCancel}>취소</button>
+    <button type="button" className="primary" onClick={apply}><Check />적용</button>
   </div>
 }
 
-export function PoorTextEditor({ initialData, ...actions }: PoorTextEditorProps) {
-  return <EditorProvider data={initialData}><Editor {...actions} /></EditorProvider>
+export function PoorTextEditor({ initialData, wordComponents, ...actions }: PoorTextEditorProps) {
+  return <EditorProvider data={initialData}>
+    <div className="poor-editor">
+      <EditableRoot wordComponents={wordComponents} />
+      <Toolbar {...actions} />
+    </div>
+  </EditorProvider>
 }

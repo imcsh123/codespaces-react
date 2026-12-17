@@ -1,10 +1,9 @@
-import { scanWords } from './codec'
-import { demoFormat, type Formatter } from './formatting'
+import type { Formatter } from './formatting'
 import type { Paragraph } from './types'
+import { ranges } from './wordNode'
 
-export function tokenize(row: Paragraph, format: Formatter = demoFormat) {
-  const pending = new Set(row.pending?.map(range => range.from))
-  return scanWords(row.text)
-    .filter(token => !pending.has(token.from))
-    .map(token => ({ ...token, mark: format(row.text.slice(token.from, token.to)) }))
+export function tokenize(row: Paragraph, format?: Formatter) {
+  return ranges(row).flatMap(({ from, to, node }) => node.kind === 'word'
+    ? [{ from, to, mark: format ? format(node.text) : node.wordType, status: node.status }]
+    : [])
 }

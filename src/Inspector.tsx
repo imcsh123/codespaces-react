@@ -70,11 +70,11 @@ export function Inspector({ selected }: { selected: MiKey }) {
     <section className="panel format-guide">
       <h3><Sparkles />자동 서식 가이드</h3>
       <dl>
-        <div><dt><span className="mark tag">#태그</span></dt><dd>#으로 시작하는 단어</dd></div>
-        <div><dt><span className="mark mention">@멘션</span></dt><dd>@로 시작하는 단어</dd></div>
-        <div><dt><span className="mark time">14:00</span></dt><dd>HH:MM 형식의 시간</dd></div>
+        <div><dt><span className="mark normal">회의록</span></dt><dd>숫자가 없는 일반 단어</dd></div>
+        <div><dt><span className="mark special">#회의2</span></dt><dd>* 또는 #으로 시작하면 우선 적용</dd></div>
+        <div><dt><span className="mark numeric">A10</span></dt><dd>숫자가 포함된 단어</dd></div>
       </dl>
-      <p><kbd>Space</kbd> 또는 <kbd>Enter</kbd> 를 누르면 서식이 적용됩니다.</p>
+      <p><kbd>Space</kbd>, <kbd>Enter</kbd>, <kbd>Tab</kbd>으로 서식을 적용합니다.</p>
     </section>
   </aside>
 }

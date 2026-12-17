@@ -1,21 +1,12 @@
-import type { Paragraph, Token } from './types'
+import type { Paragraph } from './types'
+import { makeNode, paragraph, runs } from './wordNode'
 
 export function openDraft(data: string[][], nextId: () => string): Paragraph[] {
-  return (data.length ? data : [[]]).map(words => ({
-    id: nextId(),
-    text: words.join(' '),
-  }))
-}
-
-export function scanWords(text: string): Token[] {
-  return Array.from(text.matchAll(/[^ \t]+/g), match => ({
-    from: match.index,
-    to: match.index + match[0].length,
-  }))
+  return (data.length ? data : [[]]).map(words => paragraph(nextId(),
+    runs(words.join(' ')).map(run => makeNode(nextId(), run.text, 'confirmed'))))
 }
 
 export function serialize(rows: readonly Paragraph[]): string[][] {
   if (!rows.length) return [[]]
-  return rows.map(({ text }) =>
-    scanWords(text).map(({ from, to }) => text.slice(from, to)))
+  return rows.map(row => row.children.filter(node => node.kind === 'word').map(word => word.text))
 }
